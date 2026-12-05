@@ -1,35 +1,38 @@
 # VaultBook Lite
 
-**Pure-Rust, zero-npm, read-only Polymarket CLOB V2 orderbook watcher, latency monitor, and deterministic shadow/dry-run simulator with compile-time egress host allowlisting.**
+Pure-Rust, zero-npm, read-only Polymarket CLOB V2 L2 orderbook watcher, latency monitor, and deterministic shadow/dry-run simulator with compile-time egress host allowlisting.
 
+[![CI & Forensic Audit](https://github.com/franvault/vaultbook-lite/actions/workflows/ci.yml/badge.svg)](https://github.com/franvault/vaultbook-lite/actions/workflows/ci.yml)
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
-[![Rust](https://img.shields.io/badge/rust-1.80%2B-orange.svg)](https://www.rust-lang.org/)
-[![Zero Keys](https://img.shields.io/badge/keys-none%20%28read--only%29-brightgreen.svg)](#verify-zero-exfiltration-in-2-minutes)
+[![Unsafe Forbidden](https://img.shields.io/badge/unsafe-forbidden-brightgreen.svg)](SECURITY.md)
 
 ---
 
-## Why VaultBook Exists (The 2026 Polymarket Bot Supply-Chain Crisis)
+## Context
 
-In 2026, technical traders interacting with Polymarket's CLOB faced a wave of credential-stealing malware distributed through Node/npm packages and compromised GitHub repositories:
+In 2026, supply-chain attacks targeting Polymarket tooling (`MAL-2026-4216` across 9 malicious npm packages, the compromised `dev-protocol` org, and drainer forks such as `polymarket-kit`) abused Node/npm install hooks and `.env` readers to exfiltrate private keys.
 
-| Threat Vector (2026) | Root Cause | VaultBook Lite Architecture |
+VaultBook Lite is a minimal, local-first baseline built for engineers who want to inspect live CLOB V2 orderbooks, measure feed latency/gaps, and simulate execution slippage without installing Node/Python or loading any keys:
+
+| Attack Surface | Typical Drainer / Wrapper | VaultBook Lite |
 | :--- | :--- | :--- |
-| **`MAL-2026-4216` (9 malicious npm packages)** | Transitive npm postinstall scripts exfiltrating `.env` and EVM/Solana private keys to attacker C2 endpoints. | **0% Node / 0% npm / 0% Python.** No `package.json`, no `build.rs`, no install hooks. |
-| **Compromised `dev-protocol` org** | Trusted maintainer takeover pushing obfuscated JS payloads in minor version bumps. | **Pinned `Cargo.lock` + reproducible local compilation** from ~900 lines of readable Rust. |
-| **`polymarket-kit` drainer clones** | Closed binaries or bloated wrappers requesting `PRIVATE_KEY` upfront before you can even inspect market data. | **Read-only by construction.** Zero key loading, zero signing code, zero HTTP `POST`/`PUT`/`DELETE` calls. |
+| **Runtime / Install Hooks** | Node/npm (`postinstall`) or Python packages | Pure Rust (`#![forbid(unsafe_code)]`), no `build.rs`, no JS/Python |
+| **Network Egress** | Unrestricted HTTP/WS, redirects enabled | Compile-time allowlist (4 Polymarket read-only hosts), redirects disabled |
+| **Secrets & Signing** | Reads `.env` / `PRIVATE_KEY` upfront | Zero env reads, zero signing code, zero HTTP `POST`/`PUT`/`DELETE` |
+| **Auditability** | Closed binaries or large dependency trees | ~900 LOC across 8 modules, pinned `Cargo.lock`, automated audit script |
 
-VaultBook Lite gives quantitative and systems engineers a clean, auditable, low-overhead terminal baseline that connects directly to Polymarket's public CLOB V2 feeds using `rustls` (no OpenSSL dependency headaches on Windows/Linux) and persists local SQLite telemetry for post-session analysis.
+See [`SECURITY.md`](SECURITY.md) for the full threat model, including explicit trust boundaries and what Lite does **not** mitigate.
 
 ---
 
-## Core Capabilities (Lite — Open Source)
+## Features
 
-- **Live Polymarket CLOB V2 Ingestion:** Auto-discovers top active markets via Gamma API (or subscribes to explicit `--token-id` values), pulls initial L2 REST snapshots, and streams live `book`, `price_change`, `last_trade_price`, and `tick_size_change` deltas over WSS with mandatory 10-second `PING`/`PONG` heartbeat and exponential backoff reconnection.
-- **Deterministic Fixed-Point Orderbook:** Reconstructs L2 depth using integer micro-dollar price ticks (`1_000_000 = $1.00`) in a `BTreeMap` — immune to unsorted wire frames and floating-point key drift.
-- **High-Density Terminal UI (`ratatui`):** Real-time L2 book with depth bars, spread (absolute + bps), rolling `p50`/`p95`/`p99` message latency, reconnect counters, feed-gap/silence alerting, and instant market switching (`Tab` / `1-9`).
-- **Deterministic Shadow / Dry-Run Simulator:** Walks live L2 liquidity for a configurable notional size (e.g. `$250` USDC) to compute exact VWAP fill price, adverse slippage in bps vs. mid, and consumed levels — without touching keys or submitting orders.
-- **Local SQLite Audit Trail (`rusqlite` bundled, WAL mode):** Logs latency snapshots, connection/gap events, and shadow simulations to a local `.sqlite` file for reproducible offline inspection.
-- **Compile-Time Egress Host Allowlist:** Every outbound HTTP and WebSocket call passes through `src/allowlist.rs`. HTTP redirects are disabled (`Policy::none()`). Only 4 official read-only Polymarket hosts are permitted:
+- **Polymarket CLOB V2 Ingestion:** Auto-discovers top active markets via Gamma API (or explicit `--token-id`), fetches initial REST L2 snapshots, and streams live `book`, `price_change`, `last_trade_price`, and `tick_size_change` deltas over WSS (`rustls`, no OpenSSL required) with mandatory 10-second `PING`/`PONG` heartbeat and exponential backoff reconnects.
+- **Fixed-Point L2 Orderbook:** Stores levels in integer micro-dollar ticks (`1_000_000 = $1.00`) inside a `BTreeMap`, preventing unsorted wire frames and floating-point key drift.
+- **Terminal Watcher (`ratatui`):** Displays live asks/bids with ASCII depth bars, spread (absolute and bps), rolling `p50`/`p95`/`p99` latency, `PING`/`PONG` RTT, reconnect counters, and feed silence/gap detection.
+- **Deterministic Shadow / Dry-Run Simulator:** Walks live L2 liquidity for a configurable notional (default `$250` USDC) to compute exact VWAP, adverse slippage in bps vs. mid, and consumed levels.
+- **Local SQLite Audit Trail (`rusqlite` bundled, WAL mode):** Persists latency snapshots, connection/gap events, and shadow simulations to local disk.
+- **Hardcoded Egress Allowlist (`src/allowlist.rs`):** Only permits:
   - `https://clob.polymarket.com`
   - `https://gamma-api.polymarket.com`
   - `wss://ws-subscriptions-clob.polymarket.com`
@@ -39,100 +42,90 @@ VaultBook Lite gives quantitative and systems engineers a clean, auditable, low-
 
 ## Verify Zero-Exfiltration in 2 Minutes
 
-Do not trust claims — verify the source tree locally before running a single binary:
-
-### Windows (PowerShell)
-```powershell
-git clone https://github.com/FranVault/vaultbook-lite.git
-cd vaultbook-lite
-powershell -ExecutionPolicy Bypass -File .\scripts\audit.ps1
-```
+Audit the repository locally before running a binary:
 
 ### Linux / macOS
 ```bash
-git clone https://github.com/FranVault/vaultbook-lite.git
+git clone https://github.com/franvault/vaultbook-lite.git
 cd vaultbook-lite
 chmod +x ./scripts/audit.sh
 ./scripts/audit.sh
 ```
 
-### What the Automated Forensic Audit Verifies
-1. **Zero non-Rust / hook artifacts:** Confirms zero `.js`, `.ts`, `.py`, `package.json`, or `build.rs` files exist anywhere in the repo.
-2. **Dependency graph transparency:** Verifies pinned `Cargo.lock`, runs `cargo tree --duplicates`, and runs `cargo audit` if installed.
-3. **Static source scan (`src/*.rs`):** Proves zero occurrences of `std::env::var`, `std::env::vars`, `dotenv`, `Command::new`, `.post(`, `.put(`, `.delete(`, or signing primitives.
-4. **Compile-time egress allowlist:** Prints the exact hardcoded Polymarket read-only hosts in `src/allowlist.rs`.
-5. **Automated security & deterministic test suite (`cargo test`):**
-   - Rejects exfiltration domains, subdomain spoofs (`clob.polymarket.com.evil.com`), raw IP addresses, plaintext `http://`/`ws://`, non-443 ports, and URL credentials.
-   - Verifies `SafeHttpClient` blocks unauthorized hosts before any socket I/O occurs.
-   - Verifies log/SQLite redaction of 64-hex private key patterns.
-   - Verifies exact L2 orderbook reconstruction, shadow VWAP/slippage math, and `p50`/`p95`/`p99` latency percentiles.
+### Windows (PowerShell)
+```powershell
+git clone https://github.com/franvault/vaultbook-lite.git
+cd vaultbook-lite
+powershell -ExecutionPolicy Bypass -File .\scripts\audit.ps1
+```
+
+The script verifies:
+1. Zero `.js`, `.ts`, `.py`, `package.json`, or `build.rs` files exist in the repository.
+2. `Cargo.lock` is present and dependency duplicates are printed (`cargo tree --duplicates`, plus `cargo audit` if installed).
+3. Zero occurrences of `std::env::var`, `std::env::vars`, `dotenv`, `Command::new`, `.post(`, `.put(`, or `.delete(` in `src/*.rs`.
+4. Compile-time egress hosts in `src/allowlist.rs`.
+5. All 7 automated security and deterministic unit/integration tests pass (`cargo test`).
 
 ---
 
-## Quick Start (Build From Source)
+## Build & Run From Source
 
-Requires Rust `1.80+` (`rustup` stable). No Node.js, no Python, no OpenSSL system libraries required.
+Requires Rust `1.80+` (`rustup` stable). No OpenSSL, Node.js, or Python required.
 
 ```bash
-# 1. Compile optimized release binary locally
-cargo build --release
+# Reproducible release build using pinned Cargo.lock
+cargo build --release --locked
 
-# 2. Launch interactive TUI auto-discovering top 3 liquid markets
+# Interactive TUI (auto-discovers top 3 active markets by 24h volume)
 ./target/release/vaultbook
 
-# 3. Or target explicit token IDs with custom shadow notional ($500)
+# Explicit token IDs with $500 shadow notional
 ./target/release/vaultbook --token-id <TOKEN_ID_1> --token-id <TOKEN_ID_2> --shadow-size 500
 
-# 4. Or run a 20-second headless live telemetry check (CI / scripting)
-./target/release/vaultbook --headless-seconds 20 --db ./session_audit.sqlite
+# Headless live telemetry run (15s) writing to local SQLite
+./target/release/vaultbook --headless-seconds 15 --db ./session_audit.sqlite
 ```
 
-You can also copy `vaultbook.example.toml` to `vaultbook.toml` and pass `--config vaultbook.toml`.
+Optional TOML config: copy `vaultbook.example.toml` to `vaultbook.toml` and pass `--config vaultbook.toml`.
 
 ### TUI Controls
 - `Tab` / `Left` / `Right` / `1-9`: Switch active market
-- `s`: Persist an immediate shadow + latency snapshot to SQLite
-- `q` / `Esc` / `Ctrl+C`: Exit cleanly and restore terminal
+- `s`: Persist an immediate latency + shadow snapshot to SQLite
+- `q` / `Esc` / `Ctrl+C`: Exit cleanly and restore terminal state
 
 ---
 
-## Edition Comparison: Lite vs. Pro Execution Engine
+## Lite vs. Pro Roadmap
 
-VaultBook follows a transparent open-core model. **Lite is permanently free, dual-licensed MIT/Apache-2.0, and strictly read-only.**
+VaultBook follows an open-core model. **Lite is permanently free, read-only, and dual-licensed under MIT / Apache-2.0.**
 
-| Capability | VaultBook Lite (Free / Open Source) | VaultBook Pro Execution Engine ($99 USDC One-Time) |
+| Capability | VaultBook Lite (MIT / Apache-2.0) | VaultBook Pro Engine ($99 USDC One-Time) |
 | :--- | :---: | :---: |
-| **License** | MIT / Apache-2.0 | Source-available single-operator commercial license |
-| **Stack** | 100% Pure Rust (`rustls`, zero npm/Python) | 100% Pure Rust (`rustls`, zero npm/Python) |
-| **Compile-time Egress Allowlist & Forensic Audit** | Included | Included |
-| **CLOB V2 L2 Orderbook + TUI Watcher + SQLite Audit** | Included | Included |
-| **Latency (`p50`/`p95`/`p99`) & Feed-Gap Detector** | Included | Included |
-| **Deterministic Shadow / Dry-Run Simulator** | Included | Included |
-| **Local EIP-712 Order Signing (Self-Hosted, Zero Custody)** | — | Included |
-| **Triple-Circuit Redundancy (RTDS WS + REST Polling + Polygon On-Chain Logs)** | — | Included |
-| **Hard Drawdown & Inventory Circuit-Breakers** | — | Included |
-| **Pre-Trade Slippage & Tick-Size Guards** | — | Included |
-| **Deterministic Historical SQLite Replay Harness** | — | Included |
-| **Payment Rail** | $0 | **$99 USDC one-time via Solana** (non-custodial checkout) |
+| Pure Rust (`#![forbid(unsafe_code)]`, `rustls`, zero npm) | Yes | Yes |
+| Compile-time egress allowlist & 2-min forensic audit | Yes | Yes |
+| Live CLOB V2 L2 orderbook TUI + SQLite audit trail | Yes | Yes |
+| Latency (`p50`/`p95`/`p99`), heartbeat RTT & gap detector | Yes | Yes |
+| Deterministic shadow / dry-run slippage simulator | Yes | Yes |
+| Local EIP-712 signing (self-hosted, zero custody) | — | Planned |
+| Triple-circuit redundancy (RTDS WS + REST polling + Polygon logs) | — | Planned |
+| Hard drawdown, inventory, slippage & tick-size circuit-breakers | — | Planned |
+| Deterministic historical SQLite replay harness | — | Planned |
+| Distribution | Public GitHub (`$0`) | Solana `USDC` checkout (non-custodial) |
 
-> **VaultBook Pro Status:** Currently gated behind community demand validation. Crypto checkout portal (`USDC` on Solana, automated GitHub private repo access): **`https://pay.franvault.dev/vaultbook-pro`** *(placeholder — opens after Lite benchmark window)*.
+> Pro development is gated on community validation of Lite. Checkout portal placeholder: `https://pay.franvault.dev/vaultbook-pro`.
 
 ---
 
 ## Legal & Jurisdictional Disclaimer
 
-VaultBook Lite is local-first, open-source technical telemetry, orderbook visualization, and deterministic simulation software.
+VaultBook Lite is local-first, open-source technical telemetry and deterministic simulation software.
 
-- **Non-Custodial & Read-Only:** VaultBook Lite does not hold funds, route orders, custody keys, or transmit user data to any third-party server.
-- **No Financial Advice / No Wagering Promotion:** Nothing in this repository constitutes investment advice, trading recommendations, or solicitation/promotion of betting or gambling services.
-- **Jurisdictional Compliance:** Users are solely responsible for determining whether accessing Polymarket APIs or prediction market infrastructure is lawful in their jurisdiction. This software is **not intended for use in restricted jurisdictions, including but not limited to the United States and Chile**.
+- **Non-Custodial & Read-Only:** Holds no funds, loads no private keys, routes no orders, and transmits no user data to third-party servers.
+- **No Financial Advice or Wagering Promotion:** Nothing in this repository constitutes investment advice, trading recommendations, or promotion of betting/gambling services.
+- **Jurisdictional Compliance:** Users are solely responsible for verifying that accessing Polymarket APIs is lawful in their jurisdiction. Not intended for use in restricted jurisdictions, including the United States and Chile.
 
 ---
 
 ## License
 
-Dual-licensed under either of:
-- [MIT License](LICENSE-MIT)
-- [Apache License, Version 2.0](LICENSE-APACHE)
-
-at your option. Built by **FranVault**.
+Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at your option.

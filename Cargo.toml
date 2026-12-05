@@ -5,7 +5,7 @@ edition = "2021"
 rust-version = "1.80"
 license = "MIT OR Apache-2.0"
 description = "Pure-Rust, zero-npm, read-only Polymarket CLOB V2 orderbook watcher, latency monitor, and deterministic shadow/dry-run simulator with strict egress host allowlisting."
-repository = "https://github.com/FranVault/vaultbook-lite"
+repository = "https://github.com/franvault/vaultbook-lite"
 keywords = ["polymarket", "clob", "orderbook", "tui", "security"]
 categories = ["command-line-utilities", "network-programming"]
 
