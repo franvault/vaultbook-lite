@@ -114,7 +114,7 @@ VaultBook follows an open-core model. **Lite is permanently free, read-only, and
 | Deterministic historical SQLite replay harness | — | Planned |
 | Distribution | Public GitHub (`$0`) | Solana `USDC` checkout (non-custodial) |
 
-> Pro development is gated on community validation of Lite. Checkout portal placeholder: `https://pay.franvault.dev/vaultbook-pro`.
+> Pro development is gated on community validation of Lite. Reserve early Pro access (GitHub username verification, zero payment required during validation): [VaultBook Pro Access Portal](https://franvault-crypto-gate.franvault-crypto-gate.workers.dev).
 
 ---
 
