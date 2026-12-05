@@ -124,7 +124,7 @@ fn render_tabs(frame: &mut Frame, area: Rect, state: &TuiState<'_>) {
 fn render_body(frame: &mut Frame, area: Rect, state: &TuiState<'_>) {
     let cols = Layout::default()
         .direction(Direction::Horizontal)
-        .constraints([Constraint::Percentage(55), Constraint::Percentage(45)])
+        .constraints([Constraint::Percentage(52), Constraint::Percentage(48)])
         .split(area);
 
     let Some(book) = state.books.get(state.selected_idx) else {
@@ -174,22 +174,23 @@ fn render_orderbook_pane(frame: &mut Frame, area: Rect, book: &OrderBook) {
         ]));
     }
 
-    let spread_text = match (book.spread(), book.spread_bps(), book.mid_price()) {
-        (Some(sp), Some(bps), Some(mid)) => {
-            format!("MID {:.4} | SPREAD {:.4} ({:.1} bps)", mid, sp, bps)
-        }
-        _ => "WAITING FOR TWO-SIDED BOOK...".to_string(),
-    };
-    rows.push(Row::new(vec![
-        Cell::from("---"),
-        Cell::from(spread_text).style(
-            Style::default()
-                .fg(Color::Yellow)
-                .add_modifier(Modifier::BOLD),
+    let (mid_cell, sp_cell, bps_cell) = match (book.mid_price(), book.spread(), book.spread_bps()) {
+        (Some(mid), Some(sp), Some(bps)) => (
+            format!("{mid:.4}"),
+            format!("SPR {sp:.4}"),
+            format!("{bps:.1} bps"),
         ),
-        Cell::from(""),
-        Cell::from(""),
-        Cell::from(""),
+        _ => ("---".to_string(), "WAITING".to_string(), "".to_string()),
+    };
+    let spread_style = Style::default()
+        .fg(Color::Yellow)
+        .add_modifier(Modifier::BOLD);
+    rows.push(Row::new(vec![
+        Cell::from("MID").style(spread_style),
+        Cell::from(mid_cell).style(spread_style),
+        Cell::from(sp_cell).style(spread_style),
+        Cell::from(bps_cell).style(spread_style),
+        Cell::from("----------").style(Style::default().fg(Color::DarkGray)),
     ]));
 
     for lvl in &bids {
@@ -252,32 +253,29 @@ fn render_telemetry_pane(frame: &mut Frame, area: Rect, book: &OrderBook, metric
 
     let lines = vec![
         Line::from(vec![
-            Span::styled("Latency (p50/p95/p99): ", Style::default().fg(Color::Gray)),
+            Span::styled("Latency p50/95/99: ", Style::default().fg(Color::Gray)),
             Span::styled(
-                format!(
-                    "{:.1} / {:.1} / {:.1} ms",
-                    lat.p50_ms, lat.p95_ms, lat.p99_ms
-                ),
+                format!("{:.1}/{:.1}/{:.1} ms", lat.p50_ms, lat.p95_ms, lat.p99_ms),
                 Style::default()
                     .fg(Color::Cyan)
                     .add_modifier(Modifier::BOLD),
             ),
-            Span::raw(format!("  (n={})", lat.sample_count)),
+            Span::raw(format!(" (n={})", lat.sample_count)),
         ]),
         Line::from(vec![
-            Span::styled("Messages / Rate:       ", Style::default().fg(Color::Gray)),
+            Span::styled("Messages / Rate:   ", Style::default().fg(Color::Gray)),
             Span::raw(format!(
-                "{} total ({:.2} msg/s) | last: {}",
+                "{} ({:.1}/s) | last {}",
                 metrics.total_messages,
                 metrics.messages_per_sec(),
                 since_last
             )),
         ]),
         Line::from(vec![
-            Span::styled("Health / Drops:        ", Style::default().fg(Color::Gray)),
+            Span::styled("Health / Drops:    ", Style::default().fg(Color::Gray)),
             Span::styled(
                 format!(
-                    "reconnects={} | gaps={} | pongs={} ({})",
+                    "reconn={} gaps={} pong={} ({})",
                     metrics.reconnect_count, metrics.feed_gap_count, metrics.pong_count, pong_rtt
                 ),
                 if metrics.feed_gap_count > 0 || metrics.reconnect_count > 0 {
@@ -288,7 +286,7 @@ fn render_telemetry_pane(frame: &mut Frame, area: Rect, book: &OrderBook, metric
             ),
         ]),
         Line::from(vec![
-            Span::styled("Top-8 Depth (USD):     ", Style::default().fg(Color::Gray)),
+            Span::styled("Top-8 Depth (USD): ", Style::default().fg(Color::Gray)),
             Span::raw(format!(
                 "Bid ${:.0} | Ask ${:.0}",
                 book.bid_depth_usd(8),
@@ -296,9 +294,9 @@ fn render_telemetry_pane(frame: &mut Frame, area: Rect, book: &OrderBook, metric
             )),
         ]),
         Line::from(vec![
-            Span::styled("Market Microstructure: ", Style::default().fg(Color::Gray)),
+            Span::styled("Microstructure:    ", Style::default().fg(Color::Gray)),
             Span::raw(format!(
-                "tick_size={} | last_trade={}",
+                "tick={} | last_trade={}",
                 book.tick_size, last_trade
             )),
         ]),
@@ -325,8 +323,8 @@ fn render_shadow_pane(
     let fmt_sim = |sim: &crate::orderbook::ShadowSimulation| -> String {
         match (sim.vwap_price, sim.slippage_bps) {
             (Some(v), Some(bps)) => format!(
-                "VWAP {:.4} | slip {:+.1} bps | lvls {} | fill ${:.0}/{:.0}",
-                v, bps, sim.levels_consumed, sim.filled_notional_usd, sim.requested_notional_usd
+                "VWAP {:.4} | {:+.1} bps | {} lvls | ${:.0}",
+                v, bps, sim.levels_consumed, sim.filled_notional_usd
             ),
             _ => "insufficient book depth".to_string(),
         }

@@ -6,6 +6,8 @@ Pure-Rust, zero-npm, read-only Polymarket CLOB V2 L2 orderbook watcher, latency 
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue.svg)](#license)
 [![Unsafe Forbidden](https://img.shields.io/badge/unsafe-forbidden-brightgreen.svg)](SECURITY.md)
 
+![VaultBook Lite live Polymarket CLOB V2 TUI](docs/tui-live.png)
+
 ---
 
 ## Context
