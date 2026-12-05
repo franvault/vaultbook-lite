@@ -50,7 +50,7 @@ impl FeedMetrics {
 
         if let Some(ms) = latency_ms {
             // Clamp negative clock skew to 0.0 and ignore absurd outliers (> 60s)
-            if ms.is_finite() && ms >= -5_000.0 && ms <= 60_000.0 {
+            if ms.is_finite() && (-5_000.0..=60_000.0).contains(&ms) {
                 let clamped = ms.max(0.0);
                 if self.latencies_ms.len() >= self.capacity {
                     self.latencies_ms.pop_front();
@@ -85,12 +85,10 @@ impl FeedMetrics {
             return false;
         }
         if let Some(last) = self.last_message_at {
-            if last.elapsed().as_secs() >= threshold_secs {
-                if !self.in_gap_state {
-                    self.in_gap_state = true;
-                    self.feed_gap_count = self.feed_gap_count.saturating_add(1);
-                    return true;
-                }
+            if last.elapsed().as_secs() >= threshold_secs && !self.in_gap_state {
+                self.in_gap_state = true;
+                self.feed_gap_count = self.feed_gap_count.saturating_add(1);
+                return true;
             }
         }
         false

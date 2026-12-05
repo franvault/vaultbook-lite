@@ -112,7 +112,11 @@ impl AuditStore {
         Ok(())
     }
 
-    pub fn insert_connection_event(&mut self, event_type: &str, detail: &str) -> Result<(), String> {
+    pub fn insert_connection_event(
+        &mut self,
+        event_type: &str,
+        detail: &str,
+    ) -> Result<(), String> {
         let ts = Utc::now().to_rfc3339();
         self.conn
             .execute(

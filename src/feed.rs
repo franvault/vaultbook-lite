@@ -24,7 +24,9 @@ pub struct DiscoveredMarket {
 pub enum FeedEvent {
     Connected,
     Disconnected(String),
-    Pong { rtt_ms: f64 },
+    Pong {
+        rtt_ms: f64,
+    },
     BookSnapshot {
         asset_id: String,
         bids: Vec<(f64, f64)>,

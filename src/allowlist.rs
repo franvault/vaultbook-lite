@@ -4,10 +4,7 @@ use url::{Host, Url};
 /// Strictly allowlisted official Polymarket read-only hosts.
 /// Any outbound HTTP or WebSocket connection targeting a host outside this
 /// compile-time list is rejected before a socket is ever opened.
-pub const ALLOWED_HTTPS_HOSTS: &[&str] = &[
-    "clob.polymarket.com",
-    "gamma-api.polymarket.com",
-];
+pub const ALLOWED_HTTPS_HOSTS: &[&str] = &["clob.polymarket.com", "gamma-api.polymarket.com"];
 
 pub const ALLOWED_WSS_HOSTS: &[&str] = &[
     "ws-subscriptions-clob.polymarket.com",
@@ -28,8 +25,13 @@ impl fmt::Display for AllowlistError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::InvalidUrl(e) => write!(f, "invalid URL: {e}"),
-            Self::ForbiddenScheme(s) => write!(f, "forbidden URL scheme: {s} (only https/wss allowed)"),
-            Self::CredentialsNotAllowed => write!(f, "URL userinfo/credentials are strictly forbidden in Lite mode"),
+            Self::ForbiddenScheme(s) => {
+                write!(f, "forbidden URL scheme: {s} (only https/wss allowed)")
+            }
+            Self::CredentialsNotAllowed => write!(
+                f,
+                "URL userinfo/credentials are strictly forbidden in Lite mode"
+            ),
             Self::IpAddressNotAllowed(ip) => write!(f, "direct IP egress is forbidden: {ip}"),
             Self::HostNotAllowlisted(h) => write!(f, "egress host rejected by allowlist: {h}"),
             Self::NonStandardPort(p) => write!(f, "non-standard port rejected by allowlist: {p}"),
@@ -101,7 +103,10 @@ impl SafeHttpClient {
     }
 
     /// Executes an allowlist-verified HTTPS GET request.
-    pub async fn get_json<T: serde::de::DeserializeOwned>(&self, raw_url: &str) -> Result<T, String> {
+    pub async fn get_json<T: serde::de::DeserializeOwned>(
+        &self,
+        raw_url: &str,
+    ) -> Result<T, String> {
         let url = validate_https_url(raw_url).map_err(|e| e.to_string())?;
         let resp = self
             .inner

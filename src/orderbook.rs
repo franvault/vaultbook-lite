@@ -191,17 +191,11 @@ impl OrderBook {
     }
 
     pub fn bid_depth_usd(&self, depth: usize) -> f64 {
-        self.top_bids(depth)
-            .iter()
-            .map(|l| l.price * l.size)
-            .sum()
+        self.top_bids(depth).iter().map(|l| l.price * l.size).sum()
     }
 
     pub fn ask_depth_usd(&self, depth: usize) -> f64 {
-        self.top_asks(depth)
-            .iter()
-            .map(|l| l.price * l.size)
-            .sum()
+        self.top_asks(depth).iter().map(|l| l.price * l.size).sum()
     }
 
     pub fn bid_levels_count(&self) -> usize {

@@ -88,7 +88,7 @@ impl AppConfig {
         }
         .clamp(1, 10);
 
-        let db_path = if cli.db != PathBuf::from("vaultbook_audit.sqlite") {
+        let db_path = if cli.db.as_os_str() != "vaultbook_audit.sqlite" {
             cli.db
         } else {
             file_cfg.db_path.unwrap_or(cli.db)

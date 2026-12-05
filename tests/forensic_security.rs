@@ -121,7 +121,10 @@ fn static_source_audit_proves_zero_env_reading_shell_exec_or_http_post() {
         }
     }
 
-    assert!(scanned >= 7, "expected at least 7 Rust source files scanned");
+    assert!(
+        scanned >= 7,
+        "expected at least 7 Rust source files scanned"
+    );
 
     // Verify no build.rs exists in the crate root
     let build_rs = Path::new(env!("CARGO_MANIFEST_DIR")).join("build.rs");
@@ -129,6 +132,15 @@ fn static_source_audit_proves_zero_env_reading_shell_exec_or_http_post() {
         !build_rs.exists(),
         "FORENSIC AUDIT FAILED: build.rs must not exist in VaultBook Lite"
     );
+
+    // Verify crate roots enforce #![forbid(unsafe_code)]
+    for root_file in ["lib.rs", "main.rs"] {
+        let content = fs::read_to_string(src_dir.join(root_file)).expect("read crate root");
+        assert!(
+            content.contains("#![forbid(unsafe_code)]"),
+            "FORENSIC AUDIT FAILED: #![forbid(unsafe_code)] missing in src/{root_file}"
+        );
+    }
 }
 
 #[test]
@@ -137,9 +149,15 @@ fn runtime_hygiene_redacts_secrets_and_never_reads_env_canaries() {
     let raw_msg = format!("debug leak PRIVATE_KEY={canary_hex} raw={canary_hex} ok=true");
     let clean = sanitize_diagnostic(&raw_msg);
 
-    assert!(!clean.contains(canary_hex), "hex private key leaked in sanitized output");
+    assert!(
+        !clean.contains(canary_hex),
+        "hex private key leaked in sanitized output"
+    );
     assert!(clean.contains("[REDACTED]"), "expected redaction marker");
-    assert!(clean.contains("ok=true"), "benign diagnostic fields must remain intact");
+    assert!(
+        clean.contains("ok=true"),
+        "benign diagnostic fields must remain intact"
+    );
 
     // Verify AppConfig ignores environment and only uses explicit CLI/TOML inputs
     let cli = CliArgs {

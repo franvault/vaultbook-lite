@@ -1,3 +1,5 @@
+#![forbid(unsafe_code)]
+
 use clap::Parser;
 use crossterm::event::{self, Event, KeyCode, KeyModifiers};
 use crossterm::execute;
@@ -360,8 +362,10 @@ async fn run_tui(
                     }
                     KeyCode::Char('s') => {
                         persist_audit_snapshots(books, metrics, store, cfg.shadow_notional_usd);
-                        status_banner =
-                            format!("Manual shadow snapshot persisted ({} total rows)", store.rows_written);
+                        status_banner = format!(
+                            "Manual shadow snapshot persisted ({} total rows)",
+                            store.rows_written
+                        );
                     }
                     KeyCode::Char(c) if ('1'..='9').contains(&c) => {
                         let idx = (c as usize) - ('1' as usize);

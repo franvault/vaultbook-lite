@@ -165,15 +165,13 @@ fn render_orderbook_pane(frame: &mut Frame, area: Rect, book: &OrderBook) {
     for lvl in &asks {
         let notional = lvl.price * lvl.size;
         let bar = ascii_bar(lvl.size, max_size, 10);
-        rows.push(
-            Row::new(vec![
-                Cell::from("ASK").style(Style::default().fg(Color::Red)),
-                Cell::from(format!("{:.4}", lvl.price)).style(Style::default().fg(Color::Red)),
-                Cell::from(format!("{:>10.2}", lvl.size)),
-                Cell::from(format!("${:>9.2}", notional)),
-                Cell::from(bar).style(Style::default().fg(Color::Red)),
-            ]),
-        );
+        rows.push(Row::new(vec![
+            Cell::from("ASK").style(Style::default().fg(Color::Red)),
+            Cell::from(format!("{:.4}", lvl.price)).style(Style::default().fg(Color::Red)),
+            Cell::from(format!("{:>10.2}", lvl.size)),
+            Cell::from(format!("${:>9.2}", notional)),
+            Cell::from(bar).style(Style::default().fg(Color::Red)),
+        ]));
     }
 
     let spread_text = match (book.spread(), book.spread_bps(), book.mid_price()) {
@@ -182,33 +180,35 @@ fn render_orderbook_pane(frame: &mut Frame, area: Rect, book: &OrderBook) {
         }
         _ => "WAITING FOR TWO-SIDED BOOK...".to_string(),
     };
-    rows.push(
-        Row::new(vec![
-            Cell::from("---"),
-            Cell::from(spread_text)
-                .style(Style::default().fg(Color::Yellow).add_modifier(Modifier::BOLD)),
-            Cell::from(""),
-            Cell::from(""),
-            Cell::from(""),
-        ]),
-    );
+    rows.push(Row::new(vec![
+        Cell::from("---"),
+        Cell::from(spread_text).style(
+            Style::default()
+                .fg(Color::Yellow)
+                .add_modifier(Modifier::BOLD),
+        ),
+        Cell::from(""),
+        Cell::from(""),
+        Cell::from(""),
+    ]));
 
     for lvl in &bids {
         let notional = lvl.price * lvl.size;
         let bar = ascii_bar(lvl.size, max_size, 10);
-        rows.push(
-            Row::new(vec![
-                Cell::from("BID").style(Style::default().fg(Color::Green)),
-                Cell::from(format!("{:.4}", lvl.price)).style(Style::default().fg(Color::Green)),
-                Cell::from(format!("{:>10.2}", lvl.size)),
-                Cell::from(format!("${:>9.2}", notional)),
-                Cell::from(bar).style(Style::default().fg(Color::Green)),
-            ]),
-        );
+        rows.push(Row::new(vec![
+            Cell::from("BID").style(Style::default().fg(Color::Green)),
+            Cell::from(format!("{:.4}", lvl.price)).style(Style::default().fg(Color::Green)),
+            Cell::from(format!("{:>10.2}", lvl.size)),
+            Cell::from(format!("${:>9.2}", notional)),
+            Cell::from(bar).style(Style::default().fg(Color::Green)),
+        ]));
     }
 
-    let header = Row::new(vec!["SIDE", "PRICE", "SHARES", "NOTIONAL", "DEPTH"])
-        .style(Style::default().fg(Color::White).add_modifier(Modifier::BOLD));
+    let header = Row::new(vec!["SIDE", "PRICE", "SHARES", "NOTIONAL", "DEPTH"]).style(
+        Style::default()
+            .fg(Color::White)
+            .add_modifier(Modifier::BOLD),
+    );
 
     let short_id: String = book.asset_id.chars().take(16).collect();
     let title = format!(
@@ -235,12 +235,7 @@ fn render_orderbook_pane(frame: &mut Frame, area: Rect, book: &OrderBook) {
     frame.render_widget(table, area);
 }
 
-fn render_telemetry_pane(
-    frame: &mut Frame,
-    area: Rect,
-    book: &OrderBook,
-    metrics: &FeedMetrics,
-) {
+fn render_telemetry_pane(frame: &mut Frame, area: Rect, book: &OrderBook, metrics: &FeedMetrics) {
     let lat = metrics.latency_summary();
     let since_last = metrics
         .seconds_since_last_msg()
@@ -259,7 +254,10 @@ fn render_telemetry_pane(
         Line::from(vec![
             Span::styled("Latency (p50/p95/p99): ", Style::default().fg(Color::Gray)),
             Span::styled(
-                format!("{:.1} / {:.1} / {:.1} ms", lat.p50_ms, lat.p95_ms, lat.p99_ms),
+                format!(
+                    "{:.1} / {:.1} / {:.1} ms",
+                    lat.p50_ms, lat.p95_ms, lat.p99_ms
+                ),
                 Style::default()
                     .fg(Color::Cyan)
                     .add_modifier(Modifier::BOLD),
@@ -381,8 +379,14 @@ fn render_shadow_pane(
 fn render_footer(frame: &mut Frame, area: Rect, state: &TuiState<'_>) {
     let line = Line::from(vec![
         Span::styled(" [q] Quit  ", Style::default().fg(Color::Yellow)),
-        Span::styled("[Tab / 1-9] Switch Market  ", Style::default().fg(Color::Yellow)),
-        Span::styled("[s] Save Shadow Snapshot  ", Style::default().fg(Color::Yellow)),
+        Span::styled(
+            "[Tab / 1-9] Switch Market  ",
+            Style::default().fg(Color::Yellow),
+        ),
+        Span::styled(
+            "[s] Save Shadow Snapshot  ",
+            Style::default().fg(Color::Yellow),
+        ),
         Span::raw("| DB: "),
         Span::styled(state.db_path_display, Style::default().fg(Color::Cyan)),
         Span::raw(" | "),
