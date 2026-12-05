@@ -1,0 +1,35 @@
+[package]
+name = "vaultbook-lite"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.80"
+license = "MIT OR Apache-2.0"
+description = "Pure-Rust, zero-npm, read-only Polymarket CLOB V2 orderbook watcher, latency monitor, and deterministic shadow/dry-run simulator with strict egress host allowlisting."
+repository = "https://github.com/FranVault/vaultbook-lite"
+keywords = ["polymarket", "clob", "orderbook", "tui", "security"]
+categories = ["command-line-utilities", "network-programming"]
+
+[[bin]]
+name = "vaultbook"
+path = "src/main.rs"
+
+[dependencies]
+chrono = { version = "0.4.38", default-features = false, features = ["clock", "std"] }
+clap = { version = "4.5.21", features = ["derive"] }
+crossterm = "0.28.1"
+futures-util = "0.3.31"
+ratatui = "0.29.0"
+reqwest = { version = "0.12.9", default-features = false, features = ["json", "rustls-tls-webpki-roots"] }
+rusqlite = { version = "0.32.1", features = ["bundled"] }
+serde = { version = "1.0.215", features = ["derive"] }
+serde_json = "1.0.133"
+tokio = { version = "1.42.0", features = ["rt-multi-thread", "macros", "time", "sync", "signal"] }
+tokio-tungstenite = { version = "0.24.0", features = ["rustls-tls-webpki-roots"] }
+toml = "0.8.19"
+url = "2.5.4"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+strip = "symbols"

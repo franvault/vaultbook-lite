@@ -1,0 +1,8 @@
+/target/
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+LAUNCH_POSTS.md
+STATUS.md
+.env
+.env.*

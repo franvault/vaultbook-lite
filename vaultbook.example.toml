@@ -1,0 +1,21 @@
+# VaultBook Lite Example Configuration (Read-Only / Shadow Mode)
+# No API keys, no private keys, no signing endpoints.
+
+# Optional: specify explicit Polymarket CLOB token IDs.
+# Leave empty to auto-discover the highest 24h-volume active markets via Gamma API.
+token_ids = []
+
+# Number of top active markets to auto-discover when token_ids is empty.
+top_markets = 3
+
+# Local SQLite database path for latency, disconnect, and shadow audit logs.
+db_path = "vaultbook_audit.sqlite"
+
+# Simulated order size (USDC notional) for deterministic shadow/dry-run slippage calculation.
+shadow_notional_usd = 250.0
+
+# Feed silence threshold (seconds) before flagging a feed gap / stale alert.
+gap_threshold_secs = 15
+
+# Snapshot persistence interval (seconds) to local SQLite.
+snapshot_interval_secs = 10
