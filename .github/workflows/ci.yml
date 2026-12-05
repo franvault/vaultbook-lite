@@ -1,0 +1,48 @@
+name: CI & Forensic Audit
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  build-and-audit:
+    name: ${{ matrix.os }} (fmt, clippy, audit, release)
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy (-D warnings)
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Run 2-minute zero-exfiltration forensic audit (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          chmod +x ./scripts/audit.sh
+          ./scripts/audit.sh
+
+      - name: Run 2-minute zero-exfiltration forensic audit (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\scripts\audit.ps1
+
+      - name: Build release binary (--locked)
+        run: cargo build --release --locked
